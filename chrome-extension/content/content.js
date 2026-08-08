@@ -289,7 +289,7 @@
         }
       });
 
-      let result = textChunks.join("\n\n").trim();
+      let result = textChunks.join(String.fromCharCode(10) + String.fromCharCode(10)).trim();
       if (!result) {
         result = document.body.innerText ? document.body.innerText.substring(0, 300) : "";
       }
