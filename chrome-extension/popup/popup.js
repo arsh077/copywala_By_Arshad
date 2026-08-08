@@ -47,6 +47,44 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Safe Tab Messaging with Auto-Injection and Error Handling
+  function sendTabMessage(message) {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const activeTab = tabs[0];
+      if (!activeTab || !activeTab.id) return;
+
+      const url = activeTab.url || "";
+      if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:") || url.startsWith("chrome-extension://")) {
+        alert("⚠️ COPY WALA BY ARSHAD:\n\nChrome extensions cannot run on internal pages like chrome://extensions.\n\nPlease open any regular website (e.g. Wikipedia, Google, News) to use text extraction!");
+        return;
+      }
+
+      chrome.tabs.sendMessage(activeTab.id, message, () => {
+        if (chrome.runtime.lastError) {
+          // Attempt dynamic content script injection if tab wasn't ready
+          chrome.scripting.executeScript(
+            {
+              target: { tabId: activeTab.id },
+              files: ["security/security.js", "content/content.js"],
+            },
+            () => {
+              if (!chrome.runtime.lastError) {
+                setTimeout(() => {
+                  chrome.tabs.sendMessage(activeTab.id, message, () => {
+                    if (chrome.runtime.lastError) {
+                      console.log("Retry message handled:", chrome.runtime.lastError.message);
+                    }
+                  });
+                }, 150);
+              }
+            }
+          );
+        }
+      });
+      window.close();
+    });
+  }
+
   // Toggle main switch
   toggleBtn.addEventListener("change", () => {
     const value = toggleBtn.checked;
@@ -55,8 +93,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Notify active tab
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: "toggleEnabled", enabled: value });
+      if (tabs[0] && tabs[0].id) {
+        chrome.tabs.sendMessage(tabs[0].id, { action: "toggleEnabled", enabled: value }, () => {
+          if (chrome.runtime.lastError) {
+            // Silently suppress expected error on unscriptable tabs
+          }
+        });
       }
     });
   });
@@ -79,32 +121,17 @@ document.addEventListener("DOMContentLoaded", () => {
   // Trigger Smart Area Selection
   if (selectAreaBtn) {
     selectAreaBtn.addEventListener("click", () => {
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]) {
-          chrome.tabs.sendMessage(tabs[0].id, { action: "startAreaSelect" });
-          window.close();
-        }
-      });
+      sendTabMessage({ action: "startAreaSelect" });
     });
   }
 
   // Trigger manual extraction
   extractSelectionBtn.addEventListener("click", () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: "extractSelection" });
-        window.close();
-      }
-    });
+    sendTabMessage({ action: "extractSelection" });
   });
 
   // Trigger OCR Snipping tool
   startSnippingBtn.addEventListener("click", () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0]) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: "startSnipping" });
-        window.close();
-      }
-    });
+    sendTabMessage({ action: "startSnipping" });
   });
 });
