@@ -57,13 +57,9 @@ export default function App() {
       setIsDownloadingZip(true);
       const zip = new JSZip();
 
-      // Folder structure inside zip
-      const folder = zip.folder("CopyAI-Extension");
-      if (!folder) throw new Error("Failed to create zip folder");
-
-      // Add all extension text files
+      // Add all extension text files directly to zip root
       extensionFiles.forEach((file) => {
-        folder.file(file.path, file.code);
+        zip.file(file.path, file.code);
       });
 
       // Generate icon PNG files (16x16, 48x48, 128x128) using canvas
@@ -91,7 +87,7 @@ export default function App() {
           ctx.fillText("✨", size / 2, size / 2);
 
           const base64Png = canvas.toDataURL("image/png").split(",")[1];
-          folder.file(`icons/icon${size}.png`, base64Png, { base64: true });
+          zip.file(`icons/icon${size}.png`, base64Png, { base64: true });
         }
       }
 
