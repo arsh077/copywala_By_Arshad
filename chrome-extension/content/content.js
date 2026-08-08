@@ -312,6 +312,9 @@
     document.body.appendChild(overlay);
   }
 
+  // Expose global window function for direct scripting invocation
+  window.CopyAI_ActivateAreaSelect = activateAreaSelectionOverlay;
+
   // Listen to background service worker or popup messages
   if (typeof chrome !== "undefined" && chrome.runtime) {
     chrome.runtime.onMessage.addListener((msg) => {

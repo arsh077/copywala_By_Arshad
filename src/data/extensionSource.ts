@@ -309,9 +309,9 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
 
-  // Safe Tab Messaging via Background Service Worker
+  // Safe Direct Tab Scripting & Trigger
   function sendTabMessage(targetAction) {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
       const activeTab = tabs[0];
       if (!activeTab || !activeTab.id) return;
 
@@ -321,8 +321,29 @@ if (typeof module !== "undefined" && module.exports) {
         return;
       }
 
-      chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction });
-      window.close();
+      const tabId = activeTab.id;
+      try {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ["content/content.css"] }).catch(() => {});
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["security/security.js", "content/content.js"] }).catch(() => {});
+
+        if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
+          await chrome.scripting.executeScript({
+            target: { tabId },
+            func: () => {
+              if (typeof window.CopyAI_ActivateAreaSelect === "function") {
+                window.CopyAI_ActivateAreaSelect();
+              }
+            }
+          }).catch(() => {});
+        } else {
+          chrome.tabs.sendMessage(tabId, { action: targetAction }, () => {
+            if (chrome.runtime.lastError) console.log(chrome.runtime.lastError.message);
+          });
+        }
+      } catch (err) {
+        console.error("Tab execution error:", err);
+      }
+      setTimeout(() => window.close(), 150);
     });
   }
 
@@ -979,6 +1000,9 @@ input:checked + .slider:before {
 
     document.body.appendChild(overlay);
   }
+
+  // Expose global window function for direct scripting invocation
+  window.CopyAI_ActivateAreaSelect = activateAreaSelectionOverlay;
 
   // Listen to background service worker or popup messages
   if (typeof chrome !== "undefined" && chrome.runtime) {
