@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles, Download, Code2, PlayCircle, BookOpen, History, Settings2, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Sparkles, Download, Code2, PlayCircle, BookOpen, History, Settings2, ShieldCheck, Chrome, PlusCircle } from "lucide-react";
 import { ExtensionSettings } from "../types";
 
 interface HeaderProps {
@@ -10,6 +10,7 @@ interface HeaderProps {
   onDownloadZip: () => void;
   isDownloading: boolean;
   extractionCount: number;
+  onOpenChromeInstall: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -20,6 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
   onDownloadZip,
   isDownloading,
   extractionCount,
+  onOpenChromeInstall,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-xs">
@@ -103,30 +105,25 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </nav>
 
-        {/* Right Actions: Switch Toggle & Download Extension ZIP */}
-        <div className="flex items-center gap-3">
-          {/* Quick Toggle Status */}
+        {/* Right Actions: Add to Chrome & Download Extension ZIP */}
+        <div className="flex items-center gap-2.5">
+          {/* Add to Chrome Button */}
           <button
-            onClick={() => setSettings((prev) => ({ ...prev, enabled: !prev.enabled }))}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
-              settings.enabled
-                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                : "bg-red-50 border-red-200 text-red-700"
-            }`}
-            title="Toggle Extension Status"
+            onClick={onOpenChromeInstall}
+            className="flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-md shadow-blue-500/20 border border-blue-500/30 transition-all active:scale-95"
           >
-            <span className={`w-2 h-2 rounded-full ${settings.enabled ? "bg-emerald-500 animate-pulse" : "bg-red-500"}`} />
-            <span>{settings.enabled ? "Extension ACTIVE" : "Extension OFF"}</span>
+            <Chrome className="w-4 h-4" />
+            <span>Add to Chrome</span>
           </button>
 
           {/* Download Extension ZIP */}
           <button
             onClick={onDownloadZip}
             disabled={isDownloading}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm border border-slate-800 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm border border-slate-800 transition-all disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
-            <span>{isDownloading ? "Bundling ZIP..." : "Download Extension (.zip)"}</span>
+            <span>{isDownloading ? "Bundling ZIP..." : "Download .zip"}</span>
           </button>
         </div>
       </div>

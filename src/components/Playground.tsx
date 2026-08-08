@@ -10,8 +10,9 @@ interface PlaygroundProps {
   settings: ExtensionSettings;
   setSettings: React.Dispatch<React.SetStateAction<ExtensionSettings>>;
   extractionCount: number;
-  onExtractSuccess: (text: string, type: "hover" | "selection" | "ocr" | "table") => void;
+  onExtractSuccess: (text: string, type: "hover" | "selection" | "ocr" | "table" | "screen-area") => void;
   onOpenAiAssistant: (text: string) => void;
+  onOpenChromeInstall?: () => void;
 }
 
 export const Playground: React.FC<PlaygroundProps> = ({
@@ -20,6 +21,7 @@ export const Playground: React.FC<PlaygroundProps> = ({
   extractionCount,
   onExtractSuccess,
   onOpenAiAssistant,
+  onOpenChromeInstall,
 }) => {
   const [selectedPageId, setSelectedPageId] = useState<string>("protected-article");
   const [isPopupOpen, setIsPopupOpen] = useState(false);
@@ -45,7 +47,7 @@ export const Playground: React.FC<PlaygroundProps> = ({
     setTimeout(() => setToastMessage(null), 2500);
   };
 
-  const executeCopy = (text: string, type: "hover" | "selection" | "ocr" | "table") => {
+  const executeCopy = (text: string, type: "hover" | "selection" | "ocr" | "table" | "screen-area") => {
     navigator.clipboard.writeText(text);
     showToast(`✓ Copied ${text.length} chars to clipboard!`);
     onExtractSuccess(text, type);
@@ -130,20 +132,21 @@ export const Playground: React.FC<PlaygroundProps> = ({
 
         {/* Toolbar Trigger Buttons */}
         <div className="flex items-center gap-2.5 w-full lg:w-auto justify-end flex-wrap">
-          {/* Smart Area Selection Trigger */}
+          {/* See Screen Area Vision Reader Trigger */}
           <button
             onClick={() => {
               setIsAreaSelecting(!isAreaSelecting);
               setIsSnipping(false);
             }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition-all ${
               isAreaSelecting
-                ? "bg-indigo-600 border-indigo-600 text-white shadow-xs animate-pulse"
+                ? "bg-gradient-to-r from-indigo-600 to-violet-600 border-indigo-600 text-white shadow-md animate-pulse"
                 : "bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
             }`}
+            title="Drag a box to let extension see and read particular screen area"
           >
-            <Target className="w-4 h-4 text-indigo-600 shrink-0" />
-            <span>🎯 Select Area (Auto-Copy)</span>
+            <Eye className="w-4 h-4 text-indigo-600 shrink-0" />
+            <span>👁️ See Screen Area (Read Box)</span>
           </button>
 
           {/* Snipping Tool Trigger */}

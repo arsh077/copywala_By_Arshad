@@ -7,6 +7,7 @@ import { InstallGuideModal } from "./components/InstallGuideModal";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { AIAssistantModal } from "./components/AIAssistantModal";
 import { SecurityAudit } from "./components/SecurityAudit";
+import { ChromeInstallModal } from "./components/ChromeInstallModal";
 import { ExtensionSettings, ExtractedSnippet } from "./types";
 import { extensionFiles } from "./data/extensionSource";
 
@@ -24,14 +25,16 @@ export default function App() {
     shortcutEnabled: true,
     unblockCopyProtection: true,
     soundEnabled: true,
+    screenVisionEnabled: true,
   });
 
   const [history, setHistory] = useState<ExtractedSnippet[]>([]);
   const [aiModalText, setAiModalText] = useState<string | null>(null);
   const [isDownloadingZip, setIsDownloadingZip] = useState(false);
+  const [isChromeInstallOpen, setIsChromeInstallOpen] = useState(false);
 
   // Add snippet to extraction history log
-  const handleExtractSuccess = (text: string, type: "hover" | "selection" | "ocr" | "table") => {
+  const handleExtractSuccess = (text: string, type: "hover" | "selection" | "ocr" | "table" | "screen-area") => {
     if (!text || text.trim().length === 0) return;
 
     const newSnippet: ExtractedSnippet = {
@@ -80,7 +83,7 @@ export default function App() {
           ctx.roundRect(0, 0, size, size, size * 0.25);
           ctx.fill();
 
-          // Draw "✨" or "C" symbol
+          // Draw "✨" symbol
           ctx.fillStyle = "#ffffff";
           ctx.font = `bold ${Math.round(size * 0.55)}px sans-serif`;
           ctx.textAlign = "center";
@@ -97,7 +100,7 @@ export default function App() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "CopyAI-Extension-v1.1.zip";
+      link.download = "CopyAI-Extension-v1.2.zip";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -121,6 +124,7 @@ export default function App() {
         onDownloadZip={handleDownloadZip}
         isDownloading={isDownloadingZip}
         extractionCount={history.length}
+        onOpenChromeInstall={() => setIsChromeInstallOpen(true)}
       />
 
       {/* Main Container View */}
@@ -132,6 +136,7 @@ export default function App() {
             extractionCount={history.length}
             onExtractSuccess={handleExtractSuccess}
             onOpenAiAssistant={(text) => setAiModalText(text)}
+            onOpenChromeInstall={() => setIsChromeInstallOpen(true)}
           />
         )}
 
@@ -155,6 +160,14 @@ export default function App() {
         {activeTab === "security" && <SecurityAudit />}
       </main>
 
+      {/* Chrome Quick Installer Modal */}
+      <ChromeInstallModal
+        isOpen={isChromeInstallOpen}
+        onClose={() => setIsChromeInstallOpen(false)}
+        onDownloadZip={handleDownloadZip}
+        isDownloading={isDownloadingZip}
+      />
+
       {/* Gemini AI Assistant Drawer Modal */}
       {aiModalText && (
         <AIAssistantModal
@@ -168,8 +181,8 @@ export default function App() {
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-2">
-          <span className="font-medium text-slate-600">✨ CopyAI — Smart Text Extractor & Chrome Extension Studio</span>
-          <span className="text-slate-400">Manifest V3 • Gemini 3.6 Flash • OCR Vision Engine</span>
+          <span className="font-medium text-slate-600">✨ COPY WALA BY ARSHAD — Smart Text Extractor & Chrome Extension Studio</span>
+          <span className="text-slate-400">Manifest V3 • Screen Area Vision Engine • Gemini AI</span>
         </div>
       </footer>
     </div>

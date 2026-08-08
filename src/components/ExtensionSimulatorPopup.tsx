@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles, Crop, Settings, Check, Power, ShieldAlert, ShieldCheck, Zap, Target } from "lucide-react";
+import { Sparkles, Crop, Settings, Check, Power, ShieldAlert, ShieldCheck, Zap, Target, Eye, Monitor } from "lucide-react";
 import { ExtensionSettings } from "../types";
 
 interface ExtensionSimulatorPopupProps {
@@ -49,7 +49,7 @@ export const ExtensionSimulatorPopup: React.FC<ExtensionSimulatorPopupProps> = (
               </div>
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900 leading-tight">COPY WALA BY ARSHAD</h3>
-                <span className="text-[10px] text-slate-500 font-medium">v1.1 Smart Extractor</span>
+                <span className="text-[10px] text-slate-500 font-medium">v1.2 Smart Extractor</span>
               </div>
             </div>
 
@@ -85,15 +85,33 @@ export const ExtensionSimulatorPopup: React.FC<ExtensionSimulatorPopupProps> = (
             </div>
             <p className="text-[11px] text-slate-600 mt-1 leading-snug font-normal">
               {settings.enabled
-                ? "Hover over paragraph text or select any region to reveal the floating extract button."
+                ? "Hover text or draw a box over any screen area to read and copy text instantly."
                 : "Turn on the switch to start capturing uncopyable text."}
             </p>
           </div>
 
           {/* Settings Grid */}
           <div className="space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-            {/* Auto Copy */}
+            {/* Screen Vision Area Reader */}
             <div className="flex items-center justify-between">
+              <div>
+                <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-indigo-600" /> Screen Vision Reader
+                </div>
+                <div className="text-[10px] text-slate-500">See & read screen in boxed area</div>
+              </div>
+              <input
+                type="checkbox"
+                checked={settings.screenVisionEnabled}
+                onChange={(e) =>
+                  setSettings((prev) => ({ ...prev, screenVisionEnabled: e.target.checked }))
+                }
+                className="w-4 h-4 rounded bg-white border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+            </div>
+
+            {/* Auto Copy */}
+            <div className="flex items-center justify-between pt-2 border-t border-slate-200">
               <div>
                 <div className="font-semibold text-slate-800">Auto-Copy to Clipboard</div>
                 <div className="text-[10px] text-slate-500">Instant clipboard sync on extract</div>
@@ -157,10 +175,10 @@ export const ExtensionSimulatorPopup: React.FC<ExtensionSimulatorPopupProps> = (
                 onTriggerAreaSelect();
                 setIsOpen(false);
               }}
-              className="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all"
+              className="w-full py-2 px-3 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all"
             >
-              <Target className="w-3.5 h-3.5" />
-              <span>🎯 Select Area (Auto-Copy)</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>👁️ See Screen Area (Read Box)</span>
             </button>
 
             <button

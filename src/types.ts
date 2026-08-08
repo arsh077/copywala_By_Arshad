@@ -10,6 +10,7 @@ export interface ExtensionSettings {
   shortcutEnabled: boolean;
   unblockCopyProtection: boolean;
   soundEnabled: boolean;
+  screenVisionEnabled: boolean;
 }
 
 export interface ExtractedSnippet {
@@ -18,7 +19,7 @@ export interface ExtractedSnippet {
   timestamp: string;
   sourceUrl?: string;
   sourceTitle?: string;
-  type: "hover" | "selection" | "ocr" | "table";
+  type: "hover" | "selection" | "ocr" | "table" | "screen-area";
   aiSummary?: string;
   aiTranslation?: string;
 }
