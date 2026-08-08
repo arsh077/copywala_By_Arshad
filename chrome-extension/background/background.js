@@ -15,6 +15,41 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
+// Listen to popup commands & perform robust script injection
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "TRIGGER_ACTION") {
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+      const activeTab = tabs[0];
+      if (!activeTab || !activeTab.id) return;
+
+      const url = activeTab.url || "";
+      if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:") || url.startsWith("chrome-extension://")) {
+        return;
+      }
+
+      const tabId = activeTab.id;
+
+      // 1. Ensure CSS & JS content scripts are present
+      try {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ["content/content.css"] });
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["security/security.js", "content/content.js"] });
+      } catch (err) {
+        // Ignore if already injected
+      }
+
+      // 2. Dispatch command message to tab content script
+      setTimeout(() => {
+        chrome.tabs.sendMessage(tabId, { action: request.targetAction, enabled: request.enabled }, () => {
+          if (chrome.runtime.lastError) {
+            console.log("Tab message handled:", chrome.runtime.lastError.message);
+          }
+        });
+      }, 100);
+    });
+    sendResponse({ status: "ok" });
+  }
+});
+
 // Keyboard command shortcuts listener (activeTab scope)
 chrome.commands.onCommand.addListener((command) => {
   if (command === "extract_text") {

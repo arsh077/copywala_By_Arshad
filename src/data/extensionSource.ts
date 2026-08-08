@@ -17,6 +17,9 @@ export const extensionFiles: ExtensionFile[] = [
     "clipboardWrite",
     "scripting"
   ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "COPY WALA BY ARSHAD",
@@ -306,8 +309,8 @@ if (typeof module !== "undefined" && module.exports) {
     }
   }
 
-  // Safe Tab Messaging with Auto-Injection and Error Handling
-  function sendTabMessage(message) {
+  // Safe Tab Messaging via Background Service Worker
+  function sendTabMessage(targetAction) {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
       if (!activeTab || !activeTab.id) return;
@@ -318,34 +321,8 @@ if (typeof module !== "undefined" && module.exports) {
         return;
       }
 
-      chrome.tabs.sendMessage(activeTab.id, message, () => {
-        const err = chrome.runtime.lastError;
-        if (err) {
-          // Attempt dynamic content script injection if tab wasn't ready
-          chrome.scripting.executeScript(
-            {
-              target: { tabId: activeTab.id },
-              files: ["security/security.js", "content/content.js"],
-            },
-            () => {
-              const scriptErr = chrome.runtime.lastError;
-              if (!scriptErr) {
-                setTimeout(() => {
-                  chrome.tabs.sendMessage(activeTab.id, message, () => {
-                    const retryErr = chrome.runtime.lastError;
-                    if (retryErr) console.log("Retry message handled:", retryErr.message);
-                    window.close();
-                  });
-                }, 150);
-              } else {
-                window.close();
-              }
-            }
-          );
-        } else {
-          window.close();
-        }
-      });
+      chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction });
+      window.close();
     });
   }
 
@@ -354,17 +331,7 @@ if (typeof module !== "undefined" && module.exports) {
     const value = toggleBtn.checked;
     chrome.storage.local.set({ enabled: value });
     updateStatusUI(value);
-
-    // Notify active tab
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0] && tabs[0].id) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: "toggleEnabled", enabled: value }, () => {
-          if (chrome.runtime.lastError) {
-            // Silently suppress expected error on unscriptable tabs
-          }
-        });
-      }
-    });
+    chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction: "toggleEnabled", enabled: value });
   });
 
   // Toggle auto-copy
@@ -385,18 +352,18 @@ if (typeof module !== "undefined" && module.exports) {
   // Trigger Smart Area Selection
   if (selectAreaBtn) {
     selectAreaBtn.addEventListener("click", () => {
-      sendTabMessage({ action: "startAreaSelect" });
+      sendTabMessage("startAreaSelect");
     });
   }
 
   // Trigger manual extraction
   extractSelectionBtn.addEventListener("click", () => {
-    sendTabMessage({ action: "extractSelection" });
+    sendTabMessage("extractSelection");
   });
 
   // Trigger OCR Snipping tool
   startSnippingBtn.addEventListener("click", () => {
-    sendTabMessage({ action: "startSnipping" });
+    sendTabMessage("startSnipping");
   });
 });`
   },
@@ -1137,6 +1104,41 @@ chrome.runtime.onInstalled.addListener(() => {
       });
     }
   });
+});
+
+// Listen to popup commands & perform robust script injection
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "TRIGGER_ACTION") {
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
+      const activeTab = tabs[0];
+      if (!activeTab || !activeTab.id) return;
+
+      const url = activeTab.url || "";
+      if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:") || url.startsWith("chrome-extension://")) {
+        return;
+      }
+
+      const tabId = activeTab.id;
+
+      // 1. Ensure CSS & JS content scripts are present
+      try {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ["content/content.css"] });
+        await chrome.scripting.executeScript({ target: { tabId }, files: ["security/security.js", "content/content.js"] });
+      } catch (err) {
+        // Ignore if already injected
+      }
+
+      // 2. Dispatch command message to tab content script
+      setTimeout(() => {
+        chrome.tabs.sendMessage(tabId, { action: request.targetAction, enabled: request.enabled }, () => {
+          if (chrome.runtime.lastError) {
+            console.log("Tab message handled:", chrome.runtime.lastError.message);
+          }
+        });
+      }, 100);
+    });
+    sendResponse({ status: "ok" });
+  }
 });
 
 // Keyboard command shortcuts listener (activeTab scope)

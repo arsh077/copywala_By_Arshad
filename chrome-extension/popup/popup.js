@@ -47,8 +47,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Safe Tab Messaging with Auto-Injection and Error Handling
-  function sendTabMessage(message) {
+  // Safe Tab Messaging via Background Service Worker
+  function sendTabMessage(targetAction) {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
       if (!activeTab || !activeTab.id) return;
@@ -59,34 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      chrome.tabs.sendMessage(activeTab.id, message, () => {
-        const err = chrome.runtime.lastError;
-        if (err) {
-          // Attempt dynamic content script injection if tab wasn't ready
-          chrome.scripting.executeScript(
-            {
-              target: { tabId: activeTab.id },
-              files: ["security/security.js", "content/content.js"],
-            },
-            () => {
-              const scriptErr = chrome.runtime.lastError;
-              if (!scriptErr) {
-                setTimeout(() => {
-                  chrome.tabs.sendMessage(activeTab.id, message, () => {
-                    const retryErr = chrome.runtime.lastError;
-                    if (retryErr) console.log("Retry message handled:", retryErr.message);
-                    window.close();
-                  });
-                }, 150);
-              } else {
-                window.close();
-              }
-            }
-          );
-        } else {
-          window.close();
-        }
-      });
+      chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction });
+      window.close();
     });
   }
 
@@ -95,17 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const value = toggleBtn.checked;
     chrome.storage.local.set({ enabled: value });
     updateStatusUI(value);
-
-    // Notify active tab
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0] && tabs[0].id) {
-        chrome.tabs.sendMessage(tabs[0].id, { action: "toggleEnabled", enabled: value }, () => {
-          if (chrome.runtime.lastError) {
-            // Silently suppress expected error on unscriptable tabs
-          }
-        });
-      }
-    });
+    chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction: "toggleEnabled", enabled: value });
   });
 
   // Toggle auto-copy
@@ -126,17 +90,17 @@ document.addEventListener("DOMContentLoaded", () => {
   // Trigger Smart Area Selection
   if (selectAreaBtn) {
     selectAreaBtn.addEventListener("click", () => {
-      sendTabMessage({ action: "startAreaSelect" });
+      sendTabMessage("startAreaSelect");
     });
   }
 
   // Trigger manual extraction
   extractSelectionBtn.addEventListener("click", () => {
-    sendTabMessage({ action: "extractSelection" });
+    sendTabMessage("extractSelection");
   });
 
   // Trigger OCR Snipping tool
   startSnippingBtn.addEventListener("click", () => {
-    sendTabMessage({ action: "startSnipping" });
+    sendTabMessage("startSnipping");
   });
 });
