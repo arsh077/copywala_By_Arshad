@@ -60,7 +60,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       chrome.tabs.sendMessage(activeTab.id, message, () => {
-        if (chrome.runtime.lastError) {
+        const err = chrome.runtime.lastError;
+        if (err) {
           // Attempt dynamic content script injection if tab wasn't ready
           chrome.scripting.executeScript(
             {
@@ -68,20 +69,24 @@ document.addEventListener("DOMContentLoaded", () => {
               files: ["security/security.js", "content/content.js"],
             },
             () => {
-              if (!chrome.runtime.lastError) {
+              const scriptErr = chrome.runtime.lastError;
+              if (!scriptErr) {
                 setTimeout(() => {
                   chrome.tabs.sendMessage(activeTab.id, message, () => {
-                    if (chrome.runtime.lastError) {
-                      console.log("Retry message handled:", chrome.runtime.lastError.message);
-                    }
+                    const retryErr = chrome.runtime.lastError;
+                    if (retryErr) console.log("Retry message handled:", retryErr.message);
+                    window.close();
                   });
                 }, 150);
+              } else {
+                window.close();
               }
             }
           );
+        } else {
+          window.close();
         }
       });
-      window.close();
     });
   }
 
