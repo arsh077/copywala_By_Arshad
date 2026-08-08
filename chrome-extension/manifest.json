@@ -30,6 +30,7 @@
         "http://*/*",
         "https://*/*"
       ],
+      "match_about_blank": true,
       "js": [
         "security/security.js",
         "content/content.js"

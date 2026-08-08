@@ -38,6 +38,7 @@ export const extensionFiles: ExtensionFile[] = [
         "http://*/*",
         "https://*/*"
       ],
+      "match_about_blank": true,
       "js": [
         "security/security.js",
         "content/content.js"
@@ -306,13 +307,13 @@ if (typeof module !== "undefined" && module.exports) {
       if (
         url.startsWith("chrome://") ||
         url.startsWith("edge://") ||
-        url.startsWith("about:") ||
-        url.startsWith("chrome-extension://")
+        url.startsWith("chrome-extension://") ||
+        url.startsWith("devtools://")
       ) {
         alert(
           "\\u26A0\\uFE0F COPY WALA BY ARSHAD:\\n\\n" +
-          "Chrome extensions cannot run on internal pages like chrome://extensions.\\n\\n" +
-          "Please open any regular website (e.g. Wikipedia, Google, News) to use text extraction!"
+          "Chrome extensions cannot run on internal browser settings pages like chrome://extensions.\\n\\n" +
+          "Please open any regular webpage or document to use text extraction!"
         );
         return;
       }
