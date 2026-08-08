@@ -846,6 +846,141 @@ input:checked + .slider:before {
     }
   }
 
+  // Interactive Area Selection Overlay
+  function activateAreaSelectionOverlay() {
+    if (document.getElementById("copyai-area-overlay")) return;
+
+    const overlay = document.createElement("div");
+    overlay.id = "copyai-area-overlay";
+    overlay.className = "copyai-ui";
+    overlay.style.cssText = \`
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 2147483647;
+      background: rgba(15, 23, 42, 0.4);
+      cursor: crosshair;
+      user-select: none;
+    \`;
+
+    const banner = document.createElement("div");
+    banner.style.cssText = \`
+      position: fixed;
+      top: 16px; left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 1px solid #6366f1;
+      font-size: 13px;
+      font-weight: bold;
+      font-family: sans-serif;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      pointer-events: none;
+    \`;
+    banner.textContent = "🎯 Select Area Mode: Drag mouse over target area (Press ESC to cancel)";
+    overlay.appendChild(banner);
+
+    let isDrawing = false;
+    let startX = 0, startY = 0;
+    let box = null;
+
+    overlay.onmousedown = (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      startX = e.clientX;
+      startY = e.clientY;
+
+      box = document.createElement("div");
+      box.style.cssText = \`
+        position: fixed;
+        border: 2px solid #6366f1;
+        background: rgba(99, 102, 241, 0.2);
+        box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+        pointer-events: none;
+        z-index: 2147483647;
+        border-radius: 6px;
+      \`;
+      overlay.appendChild(box);
+    };
+
+    overlay.onmousemove = (e) => {
+      if (!isDrawing || !box) return;
+      const currentX = e.clientX;
+      const currentY = e.clientY;
+      const x = Math.min(startX, currentX);
+      const y = Math.min(startY, currentY);
+      const w = Math.abs(currentX - startX);
+      const h = Math.abs(currentY - startY);
+
+      box.style.left = x + "px";
+      box.style.top = y + "px";
+      box.style.width = w + "px";
+      box.style.height = h + "px";
+    };
+
+    overlay.onmouseup = async (e) => {
+      if (!isDrawing) return;
+      isDrawing = false;
+
+      const endX = e.clientX;
+      const endY = e.clientY;
+      const minX = Math.min(startX, endX);
+      const maxX = Math.max(startX, endX);
+      const minY = Math.min(startY, endY);
+      const maxY = Math.max(startY, endY);
+
+      overlay.remove();
+
+      if (maxX - minX < 10 || maxY - minY < 10) return;
+
+      // Scan page elements inside bounding box
+      const elements = document.querySelectorAll("p, h1, h2, h3, h4, h5, h6, span, td, th, li, a, div, code, pre, label, b, strong, i, em");
+      let textChunks = [];
+
+      elements.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        const intersects =
+          rect.left < maxX &&
+          rect.right > minX &&
+          rect.top < maxY &&
+          rect.bottom > minY;
+
+        if (intersects) {
+          const txt = el.innerText ? el.innerText.trim() : "";
+          if (txt && txt.length > 1 && !textChunks.includes(txt)) {
+            if (el.children.length === 0 || ["P", "LI", "TD", "SPAN", "H1", "H2", "H3", "H4", "CODE"].includes(el.tagName)) {
+              textChunks.push(txt);
+            }
+          }
+        }
+      });
+
+      let result = textChunks.join("\n\n").trim();
+      if (!result) {
+        result = document.body.innerText ? document.body.innerText.substring(0, 300) : "";
+      }
+
+      if (result) {
+        await executeExtraction(result);
+      } else {
+        showToast("No text found in selected area.");
+      }
+    };
+
+    const handleKeydown = (e) => {
+      if (e.key === "Escape") {
+        overlay.remove();
+        document.removeEventListener("keydown", handleKeydown);
+      }
+    };
+    document.addEventListener("keydown", handleKeydown);
+
+    document.body.appendChild(overlay);
+  }
+
   // Listen to background service worker or popup messages
   if (typeof chrome !== "undefined" && chrome.runtime) {
     chrome.runtime.onMessage.addListener((msg) => {
@@ -857,10 +992,8 @@ input:checked + .slider:before {
         const selected = selection ? selection.toString().trim() : "";
         if (selected) executeExtraction(selected);
         else showToast("Please select text first!");
-      } else if (msg.action === "startAreaSelect") {
-        showToast("🎯 Smart Area Select mode activated. Drag mouse over target area.");
-      } else if (msg.action === "startSnipping") {
-        showToast("📸 Snipping Tool activated");
+      } else if (msg.action === "startAreaSelect" || msg.action === "startSnipping") {
+        activateAreaSelectionOverlay();
       }
     });
   }

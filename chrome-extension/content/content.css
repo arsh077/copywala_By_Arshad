@@ -1,14 +1,80 @@
+.copyai-ui {
+  all: initial;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  z-index: 2147483647 !important;
+}
 
 .copyai-floating-btn {
-  position: fixed;
-  z-index: 99999;
-  background: #4f46e5;
-  color: white;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-family: sans-serif;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  position: fixed !important;
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  padding: 6px 14px !important;
+  border-radius: 20px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease !important;
+  animation: copyai-popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.copyai-floating-btn:hover {
+  transform: scale(1.06) translateY(-2px) !important;
+  background: #1e293b !important;
+  border-color: #4f46e5 !important;
+}
+
+.copyai-floating-btn.copied {
+  background: #059669 !important;
+  border-color: #10b981 !important;
+}
+
+.copyai-btn-icon {
+  font-size: 14px !important;
+}
+
+.copyai-btn-text {
+  font-size: 12px !important;
+}
+
+.copyai-toast {
+  position: fixed !important;
+  bottom: 24px !important;
+  right: 24px !important;
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  padding: 10px 18px !important;
+  border-radius: 10px !important;
+  border: 1px solid #4f46e5 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5) !important;
+  animation: copyai-slideUp 0.3s ease-out forwards;
+  transition: opacity 0.3s ease;
+}
+
+@keyframes copyai-popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes copyai-slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

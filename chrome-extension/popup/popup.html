@@ -1,17 +1,95 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>COPY WALA BY ARSHAD</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="popup-box">
-    <h2>✨ COPY WALA BY ARSHAD</h2>
-    <p>Extension active & ready!</p>
-    <button id="btnCopy">Copy Selected Text</button>
+  <div class="popup-container">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-icon">✨</div>
+        <div class="brand-text">
+          <h1>COPY WALA BY ARSHAD</h1>
+          <span class="version">v1.2 Secure MV3</span>
+        </div>
+      </div>
+      <label class="switch" title="Toggle Extension">
+        <input type="checkbox" id="toggle">
+        <span class="slider round"></span>
+      </label>
+    </header>
+
+    <div id="status-card" class="status-card active">
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span id="status-text">Active & Ready</span>
+      </div>
+      <p class="status-desc">Hover or select text on any webpage to extract securely.</p>
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Auto-Copy to Clipboard</span>
+          <span class="setting-sub">Copy immediately upon extraction</span>
+        </div>
+        <label class="switch sm">
+          <input type="checkbox" id="autoCopy">
+          <span class="slider round sm"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Bypass Copy Protection</span>
+          <span class="setting-sub">Enable copy on disabled sites</span>
+        </div>
+        <label class="switch sm">
+          <input type="checkbox" id="unblockCopy">
+          <span class="slider round sm"></span>
+        </label>
+      </div>
+
+      <div class="setting-item">
+        <div class="setting-info">
+          <span class="setting-label">Trigger Mode</span>
+          <span class="setting-sub">When floating button appears</span>
+        </div>
+        <select id="floatingMode" class="select-input">
+          <option value="both">Hover & Selection</option>
+          <option value="hover">Hover Only</option>
+          <option value="selection">Selection Only</option>
+          <option value="never">Hotkey Only (Alt+C)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <button id="selectArea" class="btn primary">
+        <span>🎯 Select Area (Auto-Copy)</span>
+      </button>
+      <button id="extractSelection" class="btn secondary">
+        <span>✨ Extract Selected Text</span>
+      </button>
+      <button id="startSnipping" class="btn secondary">
+        <span>📸 Gemini Vision OCR</span>
+      </button>
+    </div>
+
+    <div class="stats-footer">
+      <div class="stat-item">
+        <span id="copiedCount" class="stat-num">0</span>
+        <span class="stat-lbl">Extractions</span>
+      </div>
+      <div class="stat-divider"></div>
+      <a href="../options/options.html" target="_blank" class="footer-link">🛡️ Security & Options</a>
+    </div>
   </div>
+
+  <script src="../security/security.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
