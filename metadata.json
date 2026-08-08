@@ -1,0 +1,6 @@
+{
+  "name": "COPY WALA BY ARSHAD",
+  "description": "Smart Chrome Extension & AI Studio for extracting webpage text, OCR image reading, AI summarization, translation, and uncopyable text capture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
