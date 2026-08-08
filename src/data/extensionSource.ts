@@ -230,6 +230,9 @@ if (typeof module !== "undefined" && module.exports) {
     </div>
 
     <div class="quick-actions">
+      <button id="monitorScreen" class="btn primary" style="background: linear-gradient(135deg, #6366f1, #8b5cf6);">
+        <span>🖥️ Monitor Screen (Live Inspector)</span>
+      </button>
       <button id="selectArea" class="btn primary">
         <span>🎯 Select Area (Auto-Copy)</span>
       </button>
@@ -333,7 +336,22 @@ if (typeof module !== "undefined" && module.exports) {
               if (chrome.runtime.lastError) {}
 
               // Step 3: Trigger action
-              if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
+              if (targetAction === "startScreenMonitor") {
+                chrome.scripting.executeScript(
+                  {
+                    target: { tabId: tabId },
+                    func: function () {
+                      if (typeof window.CopyAI_ActivateScreenMonitor === "function") {
+                        window.CopyAI_ActivateScreenMonitor();
+                      }
+                    }
+                  },
+                  function () {
+                    if (chrome.runtime.lastError) {}
+                    setTimeout(function () { window.close(); }, 100);
+                  }
+                );
+              } else if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
                 chrome.scripting.executeScript(
                   {
                     target: { tabId: tabId },
@@ -361,6 +379,8 @@ if (typeof module !== "undefined" && module.exports) {
     });
   }
 
+  var monitorScreenBtn = document.getElementById("monitorScreen");
+
   // Toggle main switch
   toggleBtn.addEventListener("change", function () {
     var value = toggleBtn.checked;
@@ -382,6 +402,13 @@ if (typeof module !== "undefined" && module.exports) {
   floatingModeSelect.addEventListener("change", function () {
     chrome.storage.local.set({ showFloatingButton: floatingModeSelect.value });
   });
+
+  // Trigger Screen Monitor
+  if (monitorScreenBtn) {
+    monitorScreenBtn.addEventListener("click", function () {
+      sendTabMessage("startScreenMonitor");
+    });
+  }
 
   // Trigger Smart Area Selection
   if (selectAreaBtn) {

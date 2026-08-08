@@ -302,8 +302,226 @@
     document.body.appendChild(overlay);
   }
 
+  // Floating Live Screen Monitor & Inspector Window
+  function activateScreenMonitorWindow() {
+    var existing = document.getElementById("copyai-screen-monitor");
+    if (existing) {
+      existing.style.display = "flex";
+      return;
+    }
+
+    var win = document.createElement("div");
+    win.id = "copyai-screen-monitor";
+    win.className = "copyai-ui";
+    win.style.position = "fixed";
+    win.style.bottom = "20px";
+    win.style.right = "20px";
+    win.style.width = "380px";
+    win.style.height = "420px";
+    win.style.zIndex = "2147483647";
+    win.style.background = "#0f172a";
+    win.style.border = "1px solid #6366f1";
+    win.style.borderRadius = "14px";
+    win.style.boxShadow = "0 20px 40px rgba(0, 0, 0, 0.6)";
+    win.style.display = "flex";
+    win.style.flexDirection = "column";
+    win.style.overflow = "hidden";
+    win.style.fontFamily = "sans-serif";
+    win.style.color = "#f8fafc";
+
+    // Header (Draggable)
+    var header = document.createElement("div");
+    header.style.background = "#1e293b";
+    header.style.padding = "10px 14px";
+    header.style.display = "flex";
+    header.style.alignItems = "center";
+    header.style.justifyContent = "space-between";
+    header.style.cursor = "move";
+    header.style.borderBottom = "1px solid #334155";
+    header.style.userSelect = "none";
+
+    var titleSpan = document.createElement("span");
+    titleSpan.style.fontWeight = "bold";
+    titleSpan.style.fontSize = "13px";
+    titleSpan.style.display = "flex";
+    titleSpan.style.alignItems = "center";
+    titleSpan.style.gap = "6px";
+    titleSpan.textContent = "\uD83D\uDDA5\uFE0F Screen Monitor & Live Inspector";
+    header.appendChild(titleSpan);
+
+    var closeBtn = document.createElement("button");
+    closeBtn.style.background = "none";
+    closeBtn.style.border = "none";
+    closeBtn.style.color = "#94a3b8";
+    closeBtn.style.fontSize = "16px";
+    closeBtn.style.cursor = "pointer";
+    closeBtn.textContent = "\u2715";
+    closeBtn.onclick = function () { win.remove(); };
+    header.appendChild(closeBtn);
+
+    win.appendChild(header);
+
+    // Make window draggable
+    var isDraggingWin = false;
+    var winOffsetX = 0, winOffsetY = 0;
+    header.onmousedown = function (e) {
+      if (e.target === closeBtn) return;
+      isDraggingWin = true;
+      winOffsetX = e.clientX - win.offsetLeft;
+      winOffsetY = e.clientY - win.offsetTop;
+    };
+    document.addEventListener("mousemove", function (e) {
+      if (!isDraggingWin) return;
+      win.style.left = (e.clientX - winOffsetX) + "px";
+      win.style.top = (e.clientY - winOffsetY) + "px";
+      win.style.bottom = "auto";
+      win.style.right = "auto";
+    });
+    document.addEventListener("mouseup", function () { isDraggingWin = false; });
+
+    // Body Container
+    var body = document.createElement("div");
+    body.style.padding = "12px";
+    body.style.flex = "1";
+    body.style.display = "flex";
+    body.style.flexDirection = "column";
+    body.style.gap = "10px";
+    body.style.overflow = "hidden";
+
+    var info = document.createElement("div");
+    info.style.fontSize = "11px";
+    info.style.color = "#94a3b8";
+    info.textContent = "\uD83D\uDCA1 Click any element in mini-screen preview below to instantly copy its text!";
+    body.appendChild(info);
+
+    // Canvas Preview Container
+    var previewBox = document.createElement("div");
+    previewBox.style.position = "relative";
+    previewBox.style.width = "100%";
+    previewBox.style.height = "220px";
+    previewBox.style.background = "#020617";
+    previewBox.style.border = "1px solid #334155";
+    previewBox.style.borderRadius = "8px";
+    previewBox.style.overflow = "auto";
+    previewBox.style.cursor = "crosshair";
+
+    var canvas = document.createElement("canvas");
+    canvas.style.display = "block";
+    previewBox.appendChild(canvas);
+    body.appendChild(previewBox);
+
+    // Text Output Area
+    var outputArea = document.createElement("div");
+    outputArea.style.display = "flex";
+    outputArea.style.flexDirection = "column";
+    outputArea.style.gap = "6px";
+
+    var outputText = document.createElement("textarea");
+    outputText.readOnly = true;
+    outputText.placeholder = "Clicked text will appear here...";
+    outputText.style.width = "100%";
+    outputText.style.height = "60px";
+    outputText.style.background = "#1e293b";
+    outputText.style.color = "#f8fafc";
+    outputText.style.border = "1px solid #334155";
+    outputText.style.borderRadius = "6px";
+    outputText.style.padding = "8px";
+    outputText.style.fontSize = "12px";
+    outputText.style.resize = "none";
+    outputText.style.outline = "none";
+    outputArea.appendChild(outputText);
+
+    var copyAllBtn = document.createElement("button");
+    copyAllBtn.style.background = "#4f46e5";
+    copyAllBtn.style.color = "#ffffff";
+    copyAllBtn.style.border = "none";
+    copyAllBtn.style.borderRadius = "6px";
+    copyAllBtn.style.padding = "6px 12px";
+    copyAllBtn.style.fontSize = "12px";
+    copyAllBtn.style.fontWeight = "bold";
+    copyAllBtn.style.cursor = "pointer";
+    copyAllBtn.textContent = "\uD83D\uDCCB Copy Extracted Text";
+    copyAllBtn.onclick = function () {
+      if (outputText.value) {
+        executeExtraction(outputText.value);
+      } else {
+        showToast("No text to copy!");
+      }
+    };
+    outputArea.appendChild(copyAllBtn);
+
+    body.appendChild(outputArea);
+    win.appendChild(body);
+
+    document.body.appendChild(win);
+
+    // Render Page Text Layout into Mini Canvas Preview
+    function renderMiniScreen() {
+      var elements = document.querySelectorAll("p, h1, h2, h3, h4, h5, h6, span, td, th, li, a, code, pre, label, b, strong, div, input, textarea");
+      var nodes = [];
+      var maxX = window.innerWidth;
+      var maxY = window.innerHeight;
+
+      var cWidth = 350;
+      var scale = cWidth / Math.max(maxX, 1);
+      var cHeight = Math.max(200, Math.floor(maxY * scale));
+
+      canvas.width = cWidth;
+      canvas.height = cHeight;
+      var ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, cWidth, cHeight);
+
+      elements.forEach(function (el) {
+        var rect = el.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        var txt = (el.innerText || el.textContent || "").trim();
+        if (!txt) return;
+
+        var rx = rect.left * scale;
+        var ry = rect.top * scale;
+        var rw = rect.width * scale;
+        var rh = rect.height * scale;
+
+        ctx.fillStyle = "rgba(99, 102, 241, 0.3)";
+        ctx.strokeStyle = "#6366f1";
+        ctx.lineWidth = 1;
+        ctx.fillRect(rx, ry, Math.max(rw, 3), Math.max(rh, 3));
+        ctx.strokeRect(rx, ry, Math.max(rw, 3), Math.max(rh, 3));
+
+        nodes.push({ rect: rect, text: txt, rx: rx, ry: ry, rw: rw, rh: rh });
+      });
+
+      canvas.onclick = function (e) {
+        var cRect = canvas.getBoundingClientRect();
+        var clickX = e.clientX - cRect.left;
+        var clickY = e.clientY - cRect.top;
+
+        var foundText = "";
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          if (clickX >= n.rx && clickX <= (n.rx + n.rw) && clickY >= n.ry && clickY <= (n.ry + n.rh)) {
+            foundText = n.text;
+            break;
+          }
+        }
+
+        if (foundText) {
+          outputText.value = foundText;
+          executeExtraction(foundText);
+        } else {
+          showToast("Click directly on a text box in mini screen preview!");
+        }
+      };
+    }
+
+    renderMiniScreen();
+  }
+
   // Expose globally for scripting injection trigger
   window.CopyAI_ActivateAreaSelect = activateAreaSelectionOverlay;
+  window.CopyAI_ActivateScreenMonitor = activateScreenMonitorWindow;
 
   // Listen to messages from popup/background
   if (typeof chrome !== "undefined" && chrome.runtime) {
@@ -318,6 +536,8 @@
         else showToast("Please select some text first!");
       } else if (msg.action === "startAreaSelect" || msg.action === "startSnipping") {
         activateAreaSelectionOverlay();
+      } else if (msg.action === "startScreenMonitor") {
+        activateScreenMonitorWindow();
       }
     });
   }

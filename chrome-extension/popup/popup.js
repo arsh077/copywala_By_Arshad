@@ -71,7 +71,22 @@ document.addEventListener("DOMContentLoaded", function () {
               if (chrome.runtime.lastError) {}
 
               // Step 3: Trigger the action
-              if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
+              if (targetAction === "startScreenMonitor") {
+                chrome.scripting.executeScript(
+                  {
+                    target: { tabId: tabId },
+                    func: function () {
+                      if (typeof window.CopyAI_ActivateScreenMonitor === "function") {
+                        window.CopyAI_ActivateScreenMonitor();
+                      }
+                    }
+                  },
+                  function () {
+                    if (chrome.runtime.lastError) {}
+                    setTimeout(function () { window.close(); }, 100);
+                  }
+                );
+              } else if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
                 chrome.scripting.executeScript(
                   {
                     target: { tabId: tabId },
@@ -99,6 +114,8 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  var monitorScreenBtn = document.getElementById("monitorScreen");
+
   // Toggle main switch
   toggleBtn.addEventListener("change", function () {
     var value = toggleBtn.checked;
@@ -120,6 +137,13 @@ document.addEventListener("DOMContentLoaded", function () {
   floatingModeSelect.addEventListener("change", function () {
     chrome.storage.local.set({ showFloatingButton: floatingModeSelect.value });
   });
+
+  // Trigger Screen Monitor
+  if (monitorScreenBtn) {
+    monitorScreenBtn.addEventListener("click", function () {
+      sendTabMessage("startScreenMonitor");
+    });
+  }
 
   // Trigger Smart Area Selection
   if (selectAreaBtn) {
