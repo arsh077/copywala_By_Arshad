@@ -1,4 +1,5 @@
 (function () {
+  "use strict";
   let extractBtn = null;
   let activeElement = null;
   let settings = {
@@ -8,13 +9,17 @@
     showFloatingButton: "both"
   };
 
+  // Guard against double injection
+  if (window.__COPYAI_INJECTED__) return;
+  window.__COPYAI_INJECTED__ = true;
+
   // Load extension state securely using chrome.storage.local
   if (typeof chrome !== "undefined" && chrome.storage) {
     chrome.storage.local.get(
       ["enabled", "autoCopy", "unblockCopyProtection", "showFloatingButton"],
-      (res) => {
+      function (res) {
         if (res) {
-          settings = { ...settings, ...res };
+          settings = Object.assign({}, settings, res);
           if (settings.unblockCopyProtection) {
             unblockCopyProtectionOnPage();
           }
@@ -23,94 +28,76 @@
     );
   }
 
-  // Safe CSS unblocker using textContent (No innerHTML)
+  // Safe CSS unblocker
   function unblockCopyProtectionOnPage() {
     if (document.getElementById("copyai-unblock-css")) return;
-    const style = document.createElement("style");
+    var style = document.createElement("style");
     style.id = "copyai-unblock-css";
-    style.textContent = \`
-      * {
-        user-select: text !important;
-        -webkit-user-select: text !important;
-        -moz-user-select: text !important;
-        -ms-user-select: text !important;
-      }
-    \`;
+    style.textContent = "* { user-select: text !important; -webkit-user-select: text !important; -moz-user-select: text !important; }";
     document.head.appendChild(style);
 
-    // Override contextmenu and copy event blocks without breaking page listeners
-    const eventsToBypass = ["copy", "cut", "contextmenu", "selectstart"];
-    eventsToBypass.forEach((eventName) => {
-      document.addEventListener(eventName, (e) => {
+    var eventsToBypass = ["copy", "cut", "contextmenu", "selectstart"];
+    eventsToBypass.forEach(function (eventName) {
+      document.addEventListener(eventName, function (e) {
         e.stopPropagation();
       }, true);
     });
   }
 
   // Mousemove listener for Hover Text Detection
-  document.addEventListener("mousemove", (e) => {
+  document.addEventListener("mousemove", function (e) {
     if (!settings.enabled) return;
     if (settings.showFloatingButton === "never" || settings.showFloatingButton === "selection") return;
-
-    const target = e.target;
+    var target = e.target;
     if (!target || target.closest(".copyai-ui")) return;
-
-    // Use textContent or innerText safely
-    const text = (target.textContent || target.innerText || "").trim();
-
+    var text = (target.textContent || target.innerText || "").trim();
     if (text && text.length >= 5 && text.length <= 10000 && target !== activeElement) {
       activeElement = target;
       showFloatingButton(e.clientX, e.clientY, text, "hover");
     }
   });
 
-  // Selectionchange listener
-  document.addEventListener("mouseup", (e) => {
+  // Mouseup listener for selection text detection
+  document.addEventListener("mouseup", function (e) {
     if (!settings.enabled) return;
     if (settings.showFloatingButton === "hover" || settings.showFloatingButton === "never") return;
-
-    const selection = window.getSelection();
-    const selectedText = selection ? selection.toString().trim() : "";
-
+    var selection = window.getSelection();
+    var selectedText = selection ? selection.toString().trim() : "";
     if (selectedText.length > 0) {
       showFloatingButton(e.clientX, e.clientY, selectedText, "selection");
     }
   });
 
-  // Create floating button using safe DOM construction (NO innerHTML)
+  // Create floating button
   function showFloatingButton(x, y, rawText, triggerType) {
     removeFloatingButton();
-
     extractBtn = document.createElement("div");
     extractBtn.className = "copyai-ui copyai-floating-btn";
 
-    const iconSpan = document.createElement("span");
+    var iconSpan = document.createElement("span");
     iconSpan.className = "copyai-btn-icon";
-    iconSpan.textContent = "✨";
+    iconSpan.textContent = "\u2728";
 
-    const textSpan = document.createElement("span");
+    var textSpan = document.createElement("span");
     textSpan.className = "copyai-btn-text";
     textSpan.textContent = "Extract";
 
     extractBtn.appendChild(iconSpan);
     extractBtn.appendChild(textSpan);
 
-    // Position safely within viewport
-    const left = Math.min(x + 12, window.innerWidth - 110);
-    const top = Math.min(y + 12, window.innerHeight - 40);
-
+    var left = Math.min(x + 12, window.innerWidth - 110);
+    var top = Math.min(y + 12, window.innerHeight - 40);
     extractBtn.style.left = left + "px";
     extractBtn.style.top = top + "px";
 
-    extractBtn.onclick = (e) => {
+    extractBtn.onclick = function (e) {
       e.stopPropagation();
       executeExtraction(rawText);
     };
 
     document.body.appendChild(extractBtn);
 
-    // Auto fadeout floating button on hover exit
-    setTimeout(() => {
+    setTimeout(function () {
       if (extractBtn && triggerType === "hover") {
         extractBtn.style.opacity = "0.8";
       }
@@ -125,54 +112,70 @@
   }
 
   // Execute Extraction & Safe Copy to Clipboard
-  async function executeExtraction(text) {
-    try {
-      let cleanText = "";
-      if (typeof CopyAISecurity !== "undefined") {
-        cleanText = await CopyAISecurity.safeCopyToClipboard(text);
-      } else {
-        cleanText = String(text || "").trim();
-        await navigator.clipboard.writeText(cleanText);
-      }
+  function executeExtraction(text) {
+    var cleanText = String(text || "").trim();
+    if (!cleanText) {
+      showToast("No text to copy!");
+      return;
+    }
 
-      showToast("✓ Copied " + cleanText.length + " chars safely!");
-      incrementCopiedCount();
+    if (typeof CopyAISecurity !== "undefined") {
+      CopyAISecurity.safeCopyToClipboard(cleanText).then(function () {
+        showCopiedFeedback(cleanText.length);
+        incrementCopiedCount();
+      }).catch(function (err) {
+        showToast("Copy error: " + (err.message || "Failed"));
+      });
+    } else {
+      navigator.clipboard.writeText(cleanText).then(function () {
+        showCopiedFeedback(cleanText.length);
+        incrementCopiedCount();
+      }).catch(function () {
+        // Fallback: textarea approach
+        var ta = document.createElement("textarea");
+        ta.value = cleanText;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        ta.remove();
+        showCopiedFeedback(cleanText.length);
+        incrementCopiedCount();
+      });
+    }
+  }
 
-      if (extractBtn) {
-        extractBtn.textContent = "";
-        const iconSpan = document.createElement("span");
-        iconSpan.className = "copyai-btn-icon";
-        iconSpan.textContent = "✓";
-        const labelSpan = document.createElement("span");
-        labelSpan.textContent = "Copied!";
-        extractBtn.appendChild(iconSpan);
-        extractBtn.appendChild(labelSpan);
-        extractBtn.classList.add("copied");
-        setTimeout(removeFloatingButton, 1200);
-      }
-    } catch (err) {
-      console.error("CopyAI secure copy failed:", err);
-      showToast("Extraction error: " + (err.message || "Failed"));
+  function showCopiedFeedback(len) {
+    showToast("\u2713 Copied " + len + " chars!");
+    if (extractBtn) {
+      extractBtn.textContent = "";
+      var iconSpan = document.createElement("span");
+      iconSpan.textContent = "\u2713";
+      var labelSpan = document.createElement("span");
+      labelSpan.textContent = "Copied!";
+      extractBtn.appendChild(iconSpan);
+      extractBtn.appendChild(labelSpan);
+      extractBtn.classList.add("copied");
+      setTimeout(removeFloatingButton, 1200);
     }
   }
 
   function showToast(message) {
-    const toast = document.createElement("div");
+    var toast = document.createElement("div");
     toast.className = "copyai-ui copyai-toast";
     toast.textContent = String(message);
     document.body.appendChild(toast);
-
-    setTimeout(() => {
+    setTimeout(function () {
       toast.style.opacity = "0";
-      setTimeout(() => toast.remove(), 300);
+      setTimeout(function () { toast.remove(); }, 300);
     }, 2200);
   }
 
   function incrementCopiedCount() {
     if (typeof chrome !== "undefined" && chrome.storage) {
-      chrome.storage.local.get(["copiedCount"], (data) => {
-        const current = (data.copiedCount || 0) + 1;
-        chrome.storage.local.set({ copiedCount: current });
+      chrome.storage.local.get(["copiedCount"], function (data) {
+        chrome.storage.local.set({ copiedCount: (data.copiedCount || 0) + 1 });
       });
     }
   }
@@ -181,127 +184,114 @@
   function activateAreaSelectionOverlay() {
     if (document.getElementById("copyai-area-overlay")) return;
 
-    const overlay = document.createElement("div");
+    var overlay = document.createElement("div");
     overlay.id = "copyai-area-overlay";
     overlay.className = "copyai-ui";
-    overlay.style.cssText = \`
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      z-index: 2147483647;
-      background: rgba(15, 23, 42, 0.4);
-      cursor: crosshair;
-      user-select: none;
-    \`;
+    overlay.style.position = "fixed";
+    overlay.style.top = "0";
+    overlay.style.left = "0";
+    overlay.style.right = "0";
+    overlay.style.bottom = "0";
+    overlay.style.zIndex = "2147483647";
+    overlay.style.background = "rgba(15, 23, 42, 0.4)";
+    overlay.style.cursor = "crosshair";
+    overlay.style.userSelect = "none";
 
-    const banner = document.createElement("div");
-    banner.style.cssText = \`
-      position: fixed;
-      top: 16px; left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #ffffff;
-      padding: 10px 20px;
-      border-radius: 12px;
-      border: 1px solid #6366f1;
-      font-size: 13px;
-      font-weight: bold;
-      font-family: sans-serif;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-      pointer-events: none;
-    \`;
-    banner.textContent = "🎯 Select Area Mode: Drag mouse over target area (Press ESC to cancel)";
+    var banner = document.createElement("div");
+    banner.style.position = "fixed";
+    banner.style.top = "16px";
+    banner.style.left = "50%";
+    banner.style.transform = "translateX(-50%)";
+    banner.style.background = "#0f172a";
+    banner.style.color = "#ffffff";
+    banner.style.padding = "10px 20px";
+    banner.style.borderRadius = "12px";
+    banner.style.border = "1px solid #6366f1";
+    banner.style.fontSize = "13px";
+    banner.style.fontWeight = "bold";
+    banner.style.fontFamily = "sans-serif";
+    banner.style.boxShadow = "0 10px 25px rgba(0,0,0,0.5)";
+    banner.style.pointerEvents = "none";
+    banner.textContent = "\uD83C\uDFAF Select Area: Drag to select text area (Press ESC to cancel)";
     overlay.appendChild(banner);
 
-    let isDrawing = false;
-    let startX = 0, startY = 0;
-    let box = null;
+    var isDrawing = false;
+    var startX = 0, startY = 0;
+    var box = null;
 
-    overlay.onmousedown = (e) => {
+    overlay.onmousedown = function (e) {
       e.preventDefault();
       isDrawing = true;
       startX = e.clientX;
       startY = e.clientY;
 
       box = document.createElement("div");
-      box.style.cssText = \`
-        position: fixed;
-        border: 2px solid #6366f1;
-        background: rgba(99, 102, 241, 0.2);
-        box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
-        pointer-events: none;
-        z-index: 2147483647;
-        border-radius: 6px;
-      \`;
+      box.style.position = "fixed";
+      box.style.border = "2px solid #6366f1";
+      box.style.background = "rgba(99, 102, 241, 0.2)";
+      box.style.boxShadow = "0 0 15px rgba(99, 102, 241, 0.4)";
+      box.style.pointerEvents = "none";
+      box.style.zIndex = "2147483647";
+      box.style.borderRadius = "6px";
       overlay.appendChild(box);
     };
 
-    overlay.onmousemove = (e) => {
+    overlay.onmousemove = function (e) {
       if (!isDrawing || !box) return;
-      const currentX = e.clientX;
-      const currentY = e.clientY;
-      const x = Math.min(startX, currentX);
-      const y = Math.min(startY, currentY);
-      const w = Math.abs(currentX - startX);
-      const h = Math.abs(currentY - startY);
-
+      var x = Math.min(startX, e.clientX);
+      var y = Math.min(startY, e.clientY);
+      var w = Math.abs(e.clientX - startX);
+      var h = Math.abs(e.clientY - startY);
       box.style.left = x + "px";
       box.style.top = y + "px";
       box.style.width = w + "px";
       box.style.height = h + "px";
     };
 
-    overlay.onmouseup = async (e) => {
+    overlay.onmouseup = function (e) {
       if (!isDrawing) return;
       isDrawing = false;
 
-      const endX = e.clientX;
-      const endY = e.clientY;
-      const minX = Math.min(startX, endX);
-      const maxX = Math.max(startX, endX);
-      const minY = Math.min(startY, endY);
-      const maxY = Math.max(startY, endY);
+      var minX = Math.min(startX, e.clientX);
+      var maxX = Math.max(startX, e.clientX);
+      var minY = Math.min(startY, e.clientY);
+      var maxY = Math.max(startY, e.clientY);
 
       overlay.remove();
 
       if (maxX - minX < 10 || maxY - minY < 10) return;
 
       // Scan page elements inside bounding box
-      const elements = document.querySelectorAll("p, h1, h2, h3, h4, h5, h6, span, td, th, li, a, div, code, pre, label, b, strong, i, em");
-      let textChunks = [];
+      var elements = document.querySelectorAll("p, h1, h2, h3, h4, h5, h6, span, td, th, li, a, code, pre, label, b, strong");
+      var textChunks = [];
+      var seen = {};
 
-      elements.forEach((el) => {
-        const rect = el.getBoundingClientRect();
+      elements.forEach(function (el) {
+        var rect = el.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
-
-        const intersects =
-          rect.left < maxX &&
-          rect.right > minX &&
-          rect.top < maxY &&
-          rect.bottom > minY;
-
+        var intersects = rect.left < maxX && rect.right > minX && rect.top < maxY && rect.bottom > minY;
         if (intersects) {
-          const txt = el.innerText ? el.innerText.trim() : "";
-          if (txt && txt.length > 1 && !textChunks.includes(txt)) {
-            if (el.children.length === 0 || ["P", "LI", "TD", "SPAN", "H1", "H2", "H3", "H4", "CODE"].includes(el.tagName)) {
-              textChunks.push(txt);
-            }
+          var txt = (el.innerText || el.textContent || "").trim();
+          if (txt && txt.length > 1 && !seen[txt]) {
+            seen[txt] = true;
+            textChunks.push(txt);
           }
         }
       });
 
-      let result = textChunks.join(String.fromCharCode(10) + String.fromCharCode(10)).trim();
+      var result = textChunks.join("\n").trim();
       if (!result) {
-        result = document.body.innerText ? document.body.innerText.substring(0, 300) : "";
+        result = document.body.innerText ? document.body.innerText.substring(0, 500) : "";
       }
 
       if (result) {
-        await executeExtraction(result);
+        executeExtraction(result);
       } else {
         showToast("No text found in selected area.");
       }
     };
 
-    const handleKeydown = (e) => {
+    var handleKeydown = function (e) {
       if (e.key === "Escape") {
         overlay.remove();
         document.removeEventListener("keydown", handleKeydown);
@@ -312,23 +302,24 @@
     document.body.appendChild(overlay);
   }
 
-  // Expose global window function for direct scripting invocation
+  // Expose globally for scripting injection trigger
   window.CopyAI_ActivateAreaSelect = activateAreaSelectionOverlay;
 
-  // Listen to background service worker or popup messages
+  // Listen to messages from popup/background
   if (typeof chrome !== "undefined" && chrome.runtime) {
-    chrome.runtime.onMessage.addListener((msg) => {
+    chrome.runtime.onMessage.addListener(function (msg) {
       if (msg.action === "toggleEnabled") {
         settings.enabled = msg.enabled;
         if (!settings.enabled) removeFloatingButton();
       } else if (msg.action === "extractSelection") {
-        const selection = window.getSelection();
-        const selected = selection ? selection.toString().trim() : "";
+        var selection = window.getSelection();
+        var selected = selection ? selection.toString().trim() : "";
         if (selected) executeExtraction(selected);
-        else showToast("Please select text first!");
+        else showToast("Please select some text first!");
       } else if (msg.action === "startAreaSelect" || msg.action === "startSnipping") {
         activateAreaSelectionOverlay();
       }
     });
   }
+
 })();
