@@ -260,33 +260,28 @@ if (typeof module !== "undefined" && module.exports) {
     filename: "popup.js",
     language: "javascript",
     description: "Popup Logic & Chrome Storage Synchronizer",
-    code: `document.addEventListener("DOMContentLoaded", () => {
-  const toggleBtn = document.getElementById("toggle");
-  const autoCopyBtn = document.getElementById("autoCopy");
-  const unblockCopyBtn = document.getElementById("unblockCopy");
-  const floatingModeSelect = document.getElementById("floatingMode");
-  const statusCard = document.getElementById("status-card");
-  const statusText = document.getElementById("status-text");
-  const selectAreaBtn = document.getElementById("selectArea");
-  const extractSelectionBtn = document.getElementById("extractSelection");
-  const startSnippingBtn = document.getElementById("startSnipping");
-  const copiedCountEl = document.getElementById("copiedCount");
+    code: `document.addEventListener("DOMContentLoaded", function () {
+  var toggleBtn = document.getElementById("toggle");
+  var autoCopyBtn = document.getElementById("autoCopy");
+  var unblockCopyBtn = document.getElementById("unblockCopy");
+  var floatingModeSelect = document.getElementById("floatingMode");
+  var statusCard = document.getElementById("status-card");
+  var statusText = document.getElementById("status-text");
+  var selectAreaBtn = document.getElementById("selectArea");
+  var extractSelectionBtn = document.getElementById("extractSelection");
+  var startSnippingBtn = document.getElementById("startSnipping");
+  var copiedCountEl = document.getElementById("copiedCount");
 
   // Load state from chrome.storage.local
   chrome.storage.local.get(
     ["enabled", "autoCopy", "unblockCopyProtection", "showFloatingButton", "copiedCount"],
-    (data) => {
-      const isEnabled = data.enabled !== false; // Default true
+    function (data) {
+      var isEnabled = data.enabled !== false;
       toggleBtn.checked = isEnabled;
       autoCopyBtn.checked = data.autoCopy !== false;
       unblockCopyBtn.checked = data.unblockCopyProtection !== false;
       floatingModeSelect.value = data.showFloatingButton || "both";
-      if (typeof CopyAISecurity !== "undefined") {
-        CopyAISecurity.safeSetText(copiedCountEl, data.copiedCount || 0);
-      } else {
-        copiedCountEl.textContent = data.copiedCount || 0;
-      }
-
+      copiedCountEl.textContent = data.copiedCount || 0;
       updateStatusUI(isEnabled);
     }
   );
@@ -294,98 +289,119 @@ if (typeof module !== "undefined" && module.exports) {
   function updateStatusUI(enabled) {
     if (enabled) {
       statusCard.className = "status-card active";
-      if (typeof CopyAISecurity !== "undefined") {
-        CopyAISecurity.safeSetText(statusText, "Active & Ready");
-      } else {
-        statusText.textContent = "Active & Ready";
-      }
+      statusText.textContent = "Active & Ready";
     } else {
       statusCard.className = "status-card disabled";
-      if (typeof CopyAISecurity !== "undefined") {
-        CopyAISecurity.safeSetText(statusText, "CopyAI Disabled");
-      } else {
-        statusText.textContent = "CopyAI Disabled";
-      }
+      statusText.textContent = "CopyAI Disabled";
     }
   }
 
-  // Safe Direct Tab Scripting & Trigger
+  // Direct Tab Scripting & Trigger
   function sendTabMessage(targetAction) {
-    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
-      const activeTab = tabs[0];
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      var activeTab = tabs[0];
       if (!activeTab || !activeTab.id) return;
 
-      const url = activeTab.url || "";
-      if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:") || url.startsWith("chrome-extension://")) {
-        alert("⚠️ COPY WALA BY ARSHAD:\n\nChrome extensions cannot run on internal pages like chrome://extensions.\n\nPlease open any regular website (e.g. Wikipedia, Google, News) to use text extraction!");
+      var url = activeTab.url || "";
+      if (
+        url.startsWith("chrome://") ||
+        url.startsWith("edge://") ||
+        url.startsWith("about:") ||
+        url.startsWith("chrome-extension://")
+      ) {
+        alert(
+          "\\u26A0\\uFE0F COPY WALA BY ARSHAD:\\n\\n" +
+          "Chrome extensions cannot run on internal pages like chrome://extensions.\\n\\n" +
+          "Please open any regular website (e.g. Wikipedia, Google, News) to use text extraction!"
+        );
         return;
       }
 
-      const tabId = activeTab.id;
-      try {
-        await chrome.scripting.insertCSS({ target: { tabId }, files: ["content/content.css"] }).catch(() => {});
-        await chrome.scripting.executeScript({ target: { tabId }, files: ["security/security.js", "content/content.js"] }).catch(() => {});
+      var tabId = activeTab.id;
 
-        if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
-          await chrome.scripting.executeScript({
-            target: { tabId },
-            func: () => {
-              if (typeof window.CopyAI_ActivateAreaSelect === "function") {
-                window.CopyAI_ActivateAreaSelect();
+      // Step 1: Inject CSS
+      chrome.scripting.insertCSS(
+        { target: { tabId: tabId }, files: ["content/content.css"] },
+        function () {
+          if (chrome.runtime.lastError) {}
+
+          // Step 2: Inject JS
+          chrome.scripting.executeScript(
+            { target: { tabId: tabId }, files: ["security/security.js", "content/content.js"] },
+            function () {
+              if (chrome.runtime.lastError) {}
+
+              // Step 3: Trigger action
+              if (targetAction === "startAreaSelect" || targetAction === "startSnipping") {
+                chrome.scripting.executeScript(
+                  {
+                    target: { tabId: tabId },
+                    func: function () {
+                      if (typeof window.CopyAI_ActivateAreaSelect === "function") {
+                        window.CopyAI_ActivateAreaSelect();
+                      }
+                    }
+                  },
+                  function () {
+                    if (chrome.runtime.lastError) {}
+                    setTimeout(function () { window.close(); }, 100);
+                  }
+                );
+              } else {
+                chrome.tabs.sendMessage(tabId, { action: targetAction }, function () {
+                  if (chrome.runtime.lastError) {}
+                  setTimeout(function () { window.close(); }, 100);
+                });
               }
             }
-          }).catch(() => {});
-        } else {
-          chrome.tabs.sendMessage(tabId, { action: targetAction }, () => {
-            if (chrome.runtime.lastError) console.log(chrome.runtime.lastError.message);
-          });
+          );
         }
-      } catch (err) {
-        console.error("Tab execution error:", err);
-      }
-      setTimeout(() => window.close(), 150);
+      );
     });
   }
 
   // Toggle main switch
-  toggleBtn.addEventListener("change", () => {
-    const value = toggleBtn.checked;
+  toggleBtn.addEventListener("change", function () {
+    var value = toggleBtn.checked;
     chrome.storage.local.set({ enabled: value });
     updateStatusUI(value);
-    chrome.runtime.sendMessage({ action: "TRIGGER_ACTION", targetAction: "toggleEnabled", enabled: value });
   });
 
   // Toggle auto-copy
-  autoCopyBtn.addEventListener("change", () => {
+  autoCopyBtn.addEventListener("change", function () {
     chrome.storage.local.set({ autoCopy: autoCopyBtn.checked });
   });
 
   // Toggle unblock protection
-  unblockCopyBtn.addEventListener("change", () => {
+  unblockCopyBtn.addEventListener("change", function () {
     chrome.storage.local.set({ unblockCopyProtection: unblockCopyBtn.checked });
   });
 
   // Change floating mode
-  floatingModeSelect.addEventListener("change", () => {
+  floatingModeSelect.addEventListener("change", function () {
     chrome.storage.local.set({ showFloatingButton: floatingModeSelect.value });
   });
 
   // Trigger Smart Area Selection
   if (selectAreaBtn) {
-    selectAreaBtn.addEventListener("click", () => {
+    selectAreaBtn.addEventListener("click", function () {
       sendTabMessage("startAreaSelect");
     });
   }
 
   // Trigger manual extraction
-  extractSelectionBtn.addEventListener("click", () => {
-    sendTabMessage("extractSelection");
-  });
+  if (extractSelectionBtn) {
+    extractSelectionBtn.addEventListener("click", function () {
+      sendTabMessage("extractSelection");
+    });
+  }
 
   // Trigger OCR Snipping tool
-  startSnippingBtn.addEventListener("click", () => {
-    sendTabMessage("startSnipping");
-  });
+  if (startSnippingBtn) {
+    startSnippingBtn.addEventListener("click", function () {
+      sendTabMessage("startSnipping");
+    });
+  }
 });`
   },
   {
